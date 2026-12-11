@@ -12,7 +12,7 @@ It's four **skills** (instruction packs Claude loads for a specific job) plus a 
 
 ### Why not Claude Code's built-in memory?
 
-By default, Claude Code's auto memory is kept per project folder. What Claude learns in one folder isn't there when you work in another, but real work doesn't stay in one folder. You might need a decision from another project, or plan a trip from a coding folder. You can point every folder at one shared memory, but then everything piles into a single index, and only its first 200 lines are loaded. Claude also saves only when it happens to notice. automem organizes memory by what you're working on, not where. It saves at set moments, like a correction or a decision, and keeps the quote each memory came from.
+By default, Claude Code's auto memory is kept per project folder. What Claude learns in one folder isn't there when you work in another, but real work doesn't stay in one folder. You might need a decision from another project, or plan a trip from a coding folder. You can point every folder at one shared memory, but then everything piles into a single index, and only its first 200 lines are loaded. Claude also saves only when it happens to notice. automem organizes memory by what you're working on, not where. It saves at set moments, like a correction or a decision, and records where each memory came from so you can check it.
 
 ### Why not one memory file?
 
@@ -28,7 +28,7 @@ A vector database can hold far more memories than automem. But it's a second sys
 
 ### What automem does instead
 
-In automem, checking memory is a separate, required step before every reply. A helper holds an **index** with one short line per memory saying *when* it matters, such as `shellfish; allergy; food; recipes`. It checks every line against your message, opens a project's own index when that project comes up, and hands Claude only the memories that match. That solves both problems: no memory is skipped for lack of looking, and only what's relevant is loaded. The index lives in the helper, not in your conversation, at the cost of a short wait each time. Projects you're not working on take one line each, so the index stays small even as memory grows into the thousands.
+In automem, checking memory is a separate, required step before every reply. A helper holds an **index** with one short line per memory. Each line says what the memory holds, the kind of task that needs it, and a few keywords, such as `allergic to shellfish | cooking, recipes, ordering food | shellfish; allergy; food`. It checks every line against your message, opens a project's own index when that project comes up, and hands Claude only the memories that match. That solves both problems: no memory is skipped for lack of looking, and only what's relevant is loaded. The index lives in the helper, not in your conversation, at the cost of a short wait each time. Projects you're not working on take one line each, so the index stays small even as memory grows into the thousands.
 
 ### Built to scale
 
@@ -36,7 +36,7 @@ automem stays light however much you save. The only part that grows with everyth
 
 ### Low token usage
 
-Memory adds little to your token usage. Tokens are the small chunks of text that Claude's usage is measured in. Your conversation receives only the memories that matter to it, and any it already has are named rather than sent again. The helper keeps the index in its own working space, not yours, and re-reads it only when a save or cleanup changes it. It also runs on Claude Haiku, a smaller and cheaper model. A writer starts only when there's something to save, and cleanup runs in the background about every two weeks. Each message costs a short wait, one extra turn in your conversation to receive recall's reply, and a Haiku call that's mostly cached. That's far less than loading your whole memory into every message.
+Memory adds little to your token usage. Tokens are the small chunks of text that Claude's usage is measured in. Your conversation receives only the memories that matter to it, and any it already has are named rather than sent again. The helper keeps the index in its own working space, not yours, and re-reads it only when a save or cleanup changes it. A writer starts only when there's something to save, and cleanup runs in the background about every two weeks. Each message costs a short wait, one extra turn in your conversation to receive recall's reply, and a recall call that's mostly cached. That's far less than loading your whole memory into every message.
 
 ---
 
@@ -78,8 +78,9 @@ automem has no code of its own and depends on no outside system. It's plain-lang
 
 - **It saves at clear moments.** Saves happen when you correct Claude, state a preference, make a decision, share a lasting fact, or say "remember…". Corrections come first.
 - **It only saves what you actually said.**
-  - Claude can only *propose* a memory. A separate writer starts from "no" and saves it only if it's your words (not Claude's guess), it will stay true, and it's useful.
-  - Every memory keeps the quote it came from.
+  - Claude can only *propose* a memory, with the evidence for it. A separate writer starts from "no" and saves it only if it's your words (not Claude's guess), it will stay true, and it's useful.
+  - If Claude can't tell whether something is worth keeping, it asks you.
+  - Every memory records its source: a link, a file, or who said it and when.
   - You get a short report of each save, so mistakes are easy to catch.
 - **It asks instead of guessing.** If a new fact contradicts an old one and it's not clear which is right, the writer asks you.
 - **It cleans itself.**
@@ -112,10 +113,11 @@ It runs on its own. You can also say:
 - "Remember that…"
 - "Forget…"
 - "Archive…"
+- "Pin…" (lets a project memory be found while you work on other projects)
 - "Save what you learned"
 - "Clean up my memory"
 
-Memories are plain text files in `~/.claude/memory/`. You can read or edit them anytime. If you edit one by hand, update its `updated:` date so the next cleanup checks it.
+Memories are plain text files in `~/.claude/memory/`. You can read or edit them anytime. Each file ends with its own index line, so you can review a memory by opening just that file. If you edit one by hand, update the `updated` date on its last line so the next cleanup checks it.
 
 ## Good to know
 

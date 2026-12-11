@@ -22,12 +22,12 @@ This document explains why automem is built the way it is. It covers each design
 
 | Skill | Role | Model |
 |---|---|---|
-| `memory-recall` | One persistent agent per session. It holds the index and returns the relevant memories for each user message. | Haiku |
-| `memory-write` | The main agent writes a proposal, and a background writer gates it, places it, writes it and updates the index. | Sonnet |
-| `memory-cleanup` | A background cleaner for expiry, missing or dangling index lines, oversized files and obvious conflicts. | Sonnet |
+| `memory-recall` | One persistent agent per session. It holds the index and returns the relevant memories for each user message. | Opus |
+| `memory-write` | The main agent writes a proposal, and a background writer gates it, places it, writes it and updates the index. | Opus |
+| `memory-cleanup` | A background cleaner for expiry, missing or dangling index lines, oversized files and obvious conflicts. | Opus |
 | `memory-bootstrap` | Setup, migration, upgrade and uninstall. | (main) |
 
-The rules for the layout, the memory format and index lines live in one place, `memory-write/format.md`. The other skills follow it.
+The rules for the layout, the memory format and index lines live in one place, `memory-write/format.md`. The save checks live in `memory-write/gate.md`. The other skills follow them.
 
 ```
 memory/
@@ -45,9 +45,13 @@ There are two ways to fail:
 - **Load on demand.** The model can't decide it needs a memory it hasn't seen, so saved memories go unused without anyone noticing.
 
 **The answer is to see every memory but load only the matches.**
-- **Index lines are retrieval cues, not content.** Each one is a few short phrases (at most 30 words, exact names first), and it never states the memory's value. That keeps lines small, and it forces recall to read the real file instead of trusting a summary.
-- **The recall agent reads the whole index once per session.** It never uses grep, so no line goes unseen. On each message it matches lines directly and indirectly (a person, preference or past decision involved), reads every candidate in full, keeps only the ones that would change the answer, and returns them verbatim. There's no cap, and a warning appears past 50.
-- **Topics are flat; projects are one hop away.** Every topic memory has its own line, because anything can come up in any conversation. A project gets one slim line, because it's usually obvious which project the user is working on. Its own index is opened only on a match.
+- **Index lines are written for the requests that will need them.** Each line has three sections: `<summary> | <when needed> | <keywords>`. The summary (at most 15 words) says what the memory holds. "When needed" (at most 15 words) names the kind of task that needs it, worded as a future request would be. Keywords (at most 30 words) put exact names first. Most requests ask for work and never name the memory's subject: a date-format rule is needed for "make the weekly sales summary". So the writer pictures those requests before writing the line. A miss costs more than a false match, because a missed memory is never seen, while a false match costs one file read.
+- **Recall reads the real file, never just the line.** The line decides what to open; the file decides what to return.
+- **The recall agent reads the whole index once per session,** so no line goes unseen. On each message it matches lines by subject, by the task under way, and indirectly (a person, preference or past decision involved). It also greps memory files for distinctive names as a supplement, never as a replacement. It reads every candidate in full, keeps the ones that would inform the answer, then looks once more using what it found. It returns them verbatim. There's no cap, and a warning appears past 50.
+- **Topics are flat; projects are one hop away.** Every topic memory has its own line, because anything can come up in any conversation. A project gets one line in the main index, which must cover the work and names of every memory in it (limits: 15, 30 and 50 words), because a miss there hides the whole project. Its own index is opened only on a match.
+- **Pins** list a project memory under its project's line in the main index, with the same line word for word. A pin is for a project memory that helps some other projects but not all. The memory stays in its project. Only the user pins.
+
+**Each memory file is self-contained for review.** It holds the fact, Context, Apply where needed, and a **Source** line: where the user can check it (a link, a file, a document, or the person who said it, with a date). The user's exact quote is evidence for the save, but it isn't stored. The file ends with a footer that copies its index line and pin, and a last metadata line (`kind: …; created: …; updated: …`), so one Grep finds every memory and its dates. The user can review a memory by opening only its file. If the footer and the index differ, the footer wins.
 
 **What it costs the main conversation:**
 
@@ -73,17 +77,18 @@ There are two ways to fail:
 
 ## 2. Saving: propose, then gate
 
-- **Triggers** are listed in `CLAUDE.md`: a correction (highest priority), a preference, a decision, a lasting fact, a pattern seen at least twice, a contradiction of a saved memory, a hard-won lesson, and explicit remember, forget or "save what you learned".
-- **The main agent only proposes.** A proposal quotes the user verbatim. The main agent never edits memory files.
-- **The writer rejects by default.** A proposal must pass every check:
+- **Triggers** are listed in `CLAUDE.md`: a correction (highest priority), a preference, a decision, a lasting fact, a pattern seen at least twice, a contradiction of a saved memory, a hard-won lesson, and explicit remember, forget, pin, unpin or "save what you learned". A trigger only starts the check; it doesn't mean the memory is worth saving.
+- **The main agent only proposes.** It checks each candidate against the save gate (`memory-write/gate.md`) first, and drops any that fail. A proposal quotes the user verbatim, and adds a draft index line, a source, a short background of the conversation, and one gate note per check with the evidence for it. The main agent never edits memory files.
+- **When unsure, ask.** If the conversation shows no evidence either way on whether a fact is lasting or useful, the main agent asks the user "Save to memory?" instead of guessing.
+- **The writer rejects by default.** It sees only the proposal, so it checks each gate note against the quotes and files. A note without evidence fails. A proposal must pass every check:
   - **Source:** the user's words or confirmation; two or more instances for a pattern; real work for a lesson.
-  - **Faithful:** it says no more than the quote.
+  - **Faithful:** it says no more than the quote, and any link or path in the source was copied from the conversation. If only part goes too far, the writer cuts that part.
   - **Lasting:** a temporary fact needs a stated end date.
   - **Not derivable:** it can't already be found in a repo or `CLAUDE.md`.
   - **Useful:** a future answer would go wrong without it. "Remember X" skips only this check.
   - **Allowed:** it respects the sensitive-information setting, and secrets are never saved.
 - **Conflicts:**
-  - **Duplicate:** the new quote is added to the existing memory.
+  - **Duplicate:** no new file. The existing memory's date is updated, and its Source line gains any new source.
   - **Refinement:** the existing memory is updated.
   - **Clear replacement:** the value is updated, with a `Previously:` note.
   - **Unclear:** the writer asks the user.
@@ -91,20 +96,21 @@ There are two ways to fail:
   - **Standing preference:** a line in `CLAUDE.md`, which the user approves.
   - **Project memory:** new projects need the user's yes.
   - **Topic:** everything else.
-- **Every save updates the index line.** An unindexed memory is invisible, so this step is never skipped.
+- **Every save updates the index line,** footer first, then the index, then any pin. An unindexed memory is invisible, so this step is never skipped. The writer also checks that the project's line still covers all its memories.
 - **The writer reads indexes in full, never by grep,** so it decides with the complete picture.
 
 ## 3. Cleanup: cheap and conservative
 
 - **Trigger:** the writer checks after each save. Cleanup starts when the last one was 14 or more days ago. There's no per-message check.
 - **Scope:** topics, plus only the projects used this session. "Clean all projects" overrides that.
-- **Changed files** are found by the `updated:` frontmatter date, never by modification time, which editors and sync tools change without changing the content. Only changed files get the deeper checks, and each is compared only with neighbors that share names or subject, never all pairs.
+- **Changed files** are found by the `updated:` date on each file's metadata line, never by modification time, which editors and sync tools change without changing the content. Only changed files get the deeper checks, and each is compared only with neighbors that share names or subject, never all pairs.
 - **Fixes:**
   - It archives expired memories.
   - It indexes files the index missed and drops lines that point to missing files.
   - It splits files that break the file rules (more than 50 words per section, or several independent facts).
-  - It regenerates index lines over 30 words.
-  - It fixes obvious duplicates, stale facts and quote mismatches.
+  - It keeps each file's footer in sync with its index line and pin.
+  - It rebuilds index lines that lack the three sections or break a section limit, and checks project lines still cover their memories.
+  - It fixes obvious duplicates, stale facts and format errors. It never writes a new source.
   - Anything unclear goes to the user. Unanswered questions persist to the next run.
 - **Index lines are left alone by default.** It never rewrites a passing line for style.
 - **Archive vs. delete:** expired memories, split originals and merged duplicates are archived. Only "forget" deletes.

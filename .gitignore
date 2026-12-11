@@ -7,3 +7,6 @@ claude_envs/
 blank_claude_test/
 projects/*.jsonl
 CLAUDE.md
+
+# Local snapshots of old skill versions (git history keeps them)
+archive/
