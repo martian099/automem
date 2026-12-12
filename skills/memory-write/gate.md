@@ -2,6 +2,8 @@
 
 Every check must pass. The main agent checks each candidate first. Then it writes one **gate note** for each check in the proposal's `gate` block. A note gives the evidence for that check from the conversation, because the writer sees nothing else. The proposal's `background` gives the conversation around the save, so the writer can test the notes against it. The writer then confirms each note against the quotes and the memory files.
 
+The **Guiding principle** in `format.md` comes before every check below. Each check is a means to it.
+
 | Check | Passes when | Gate note gives |
 |---|---|---|
 | Source | The quote is the user's words or confirmation; or two or more quoted instances for a pattern; or, for a lesson, `none (conclusion of <the work>)` naming work that actually happened. Never Claude's suggestion alone. | Who said it, and what they replied to. For a confirmation: what Claude said, and the user's reply. For a pattern: each instance and why they show the same preference. For a lesson: what work was done, and what result showed the lesson. Any later user message that changed or withdrew it, or `none`. |

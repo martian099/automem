@@ -2,6 +2,12 @@
 
 The single source of truth for the memory layout, where a memory goes, the index files, the memory file format and index line rules. The main agent reads it before writing memory proposals, the memory writer uses it on every save, `memory-bootstrap` uses it during migration, and cleanup uses it when reorganizing. Paths are relative to the config dir (`$CLAUDE_CONFIG_DIR` if set, else `~/.claude`).
 
+## Guiding principle
+
+Every memory is a message to a future Claude session that never saw this conversation. That session knows only the user's new request, the task under way, and the index lines. Write so that the index line brings the memory up whenever the work needs it, and so that the memory, once read, leads that session to do what the user would want and to see where it does not apply or no longer holds.
+
+This principle comes first. Every rule and check in the memory skills is a means to it. Where following a rule literally would defeat it, follow the principle, and say in your report what you did and why.
+
 ## Layout
 
 ```

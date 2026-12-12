@@ -16,6 +16,8 @@ The main agent only **proposes**. A background **writer agent** checks each prop
 
 ## Step 1: Write the proposal
 
+Your role: give the writer everything it needs to write a memory that meets the **Guiding principle** in `format.md`. The writer never sees the conversation, only your proposal.
+
 First read `gate.md` and check each candidate against it. Write the proposal only if the candidate passes every check. Drop any candidate that fails a check. The writer sees only the proposal, so it can't catch what the proposal leaves out. The `gate` block gives it the evidence it needs to confirm each check.
 
 **Not sure: ask.** If a candidate passes every other check, but the conversation gives no evidence either way for **Lasting** or **Useful**, don't guess. Ask the user with AskUserQuestion (load it with ToolSearch `select:AskUserQuestion` if needed) at the end of your reply:

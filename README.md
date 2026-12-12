@@ -45,6 +45,7 @@ Memory adds little to your token usage. Tokens are the small chunks of text that
 automem has no code of its own and depends on no outside system. It's plain-language instructions that Claude follows.
 
 - **Ideas, not scripts.** The skills explain *what* the memory system is for and *how* its parts fit together: what's worth saving, what an index entry is for, when to ask you. They leave the judgment to the model rather than prescribing every step.
+- **One guiding principle comes first.** Every memory is a message to a future Claude session that never saw the conversation: it must be found when the work needs it, and lead that session to do what you would want. Every rule and check serves this, and where a rule would defeat it, the principle wins (see the top of `skills/memory-write/format.md`).
 - **It gets better as models get better.** Rigid rules can get in the way of a smart model. High-level instructions let each new Claude model apply its own intelligence, so the system improves without being rewritten.
 - **Fewer patches.** There's no code to break when a tool, an API or a model changes. Improving automem usually means editing a sentence, not shipping a fix.
 - **You can audit everything.**
