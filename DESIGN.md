@@ -90,7 +90,7 @@ There are two ways to fail:
 - **Conflicts:**
   - **Duplicate:** no new file. The existing memory's date is updated, and its Source line gains any new source.
   - **Refinement:** the existing memory is updated.
-  - **Clear replacement:** the value is updated, with a `Previously:` note.
+  - **Clear replacement:** the value is updated, with a `Previously:` note. If the change leaves the memory useless, it is archived instead.
   - **Unclear:** the writer asks the user.
 - **Placement:** every memory goes to exactly one place.
   - **Standing preference:** a line in `CLAUDE.md`, which the user approves.

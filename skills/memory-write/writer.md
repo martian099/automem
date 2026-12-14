@@ -41,7 +41,7 @@ Compare against the files you read:
 
 - **Same fact already saved:** don't create a file; report the duplicate. If the user just confirmed it, update `updated`. If the proposal has a `source-ref` the file lacks, add it following **Source line** in `format.md`, limit included, update `updated`, and report it.
 - **Adds detail or narrows it:** update the existing file.
-- **Clearly replaces an older fact** (a correction, or a newer explicit statement): update the file following the wording rules in `format.md` (`Previously:` in Context).
+- **Clearly replaces an older fact** (a correction, or a newer explicit statement): update the file following the wording rules in `format.md` (`Previously:` in Context). If the quotes show the change removes the reason for the memory, and the updated memory would not change future work, archive it instead (section 6) and report `Archived: <memory> (<reason>)`.
 - **Can't tell which is right:** write nothing, and ask which holds, quoting both the new statement and the existing line.
 
 ## 4. Write
